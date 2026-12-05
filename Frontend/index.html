@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Mental Health Score Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <!-- Top Bar -->
+    <header class="header">
+      <div class="header-left">
+        <a href="/" class="logo">
+          <span class="logo-dot" aria-hidden="true"></span>
+          <span class="logo-text">Mental Health Predictor</span>
+        </a>
+        <span class="header-divider" aria-hidden="true">/</span>
+        <span class="header-sub">Student Habits Model</span>
+      </div>
+
+      <div class="header-right">
+        <div id="apiStatus" class="api-badge status-checking" title="FastAPI Backend Status">
+          <span class="api-dot"></span>
+          <span class="api-label">Connecting…</span>
+        </div>
+        <button type="button" id="resetBtn" class="btn-secondary">Reset</button>
+      </div>
+    </header>
+
+    <!-- Intro Strip -->
+    <section class="intro-panel">
+      <div class="intro-content">
+        <h1>Estimate how daily study, sleep, and screen habits affect wellbeing.</h1>
+        <p>
+          Enter your typical day below to get a predicted mental health score (3.6–9.4 scale) from the trained Random Forest model.
+        </p>
+
+        <div class="scenario-bar">
+          <span class="scenario-title">Sample profiles:</span>
+          <div class="scenario-buttons">
+            <button type="button" class="scenario-btn" data-preset="balanced">Balanced routine</button>
+            <button type="button" class="scenario-btn" data-preset="scroller">Heavy social media</button>
+            <button type="button" class="scenario-btn" data-preset="exam">Exam week</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="intro-media">
+        <img
+          id="heroImage"
+          src="assets/hero-wellness.jpg"
+          alt="Illustration of a student reading calmly with healthy digital balance"
+          class="intro-img"
+          onerror="this.parentElement.style.display='none';"
+        />
+      </div>
+    </section>
+
+    <!-- Main Two-Column Layout -->
+    <main class="main-grid">
+      <!-- Left: Inputs -->
+      <form id="predictorForm" class="inputs-col" novalidate>
+        <!-- Group 1: Student Context -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Student Profile</h2>
+            <span class="panel-note">Demographics &amp; context</span>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <div class="field-top">
+                <label for="ageRange">Age</label>
+                <div class="num-box">
+                  <input type="number" id="ageNum" min="10" max="100" value="21" aria-label="Age" />
+                  <span>yrs</span>
+                </div>
+              </div>
+              <input type="range" id="ageRange" class="range" min="10" max="100" step="1" value="21" />
+              <div class="range-scale"><span>10</span><span>25</span><span>50</span><span>100</span></div>
+            </div>
+
+            <div class="field">
+              <label>Gender</label>
+              <div class="seg-group" role="radiogroup" aria-label="Gender">
+                <button type="button" class="seg-option active" data-field="Gender" data-value="Male">Male</button>
+                <button type="button" class="seg-option" data-field="Gender" data-value="Female">Female</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Academic Level</label>
+              <div class="seg-group seg-3" role="radiogroup" aria-label="Academic Level">
+                <button type="button" class="seg-option" data-field="Academic_Level" data-value="High School">High School</button>
+                <button type="button" class="seg-option active" data-field="Academic_Level" data-value="Undergraduate">Undergrad</button>
+                <button type="button" class="seg-option" data-field="Academic_Level" data-value="Graduate">Graduate</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="countrySelect">Country</label>
+              <select id="countrySelect" class="select-input">
+                <option value="India" selected>India</option>
+                <option value="USA">USA</option>
+                <option value="Canada">Canada</option>
+                <option value="UK">UK</option>
+                <option value="Australia">Australia</option>
+                <option value="Germany">Germany</option>
+                <option value="France">France</option>
+                <option value="Mexico">Mexico</option>
+                <option value="Turkey">Turkey</option>
+                <option value="Other">Other</option>
+                <option value="__custom__">Custom country…</option>
+              </select>
+              <input
+                type="text"
+                id="customCountryInput"
+                class="text-input hidden"
+                placeholder="Enter country name"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Group 2: Social Media -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Social Media Habits</h2>
+            <span class="panel-note">Platform, intent &amp; screen time</span>
+          </div>
+
+          <div class="field">
+            <label>Most Used Platform</label>
+            <div id="platformGrid" class="platform-grid" role="radiogroup" aria-label="Most Used Platform"></div>
+          </div>
+
+          <div class="field">
+            <label>Primary Purpose</label>
+            <div class="seg-group seg-4" role="radiogroup" aria-label="Primary Purpose">
+              <button type="button" class="seg-option active" data-field="Purpose_Of_Use" data-value="Entertainment">Entertainment</button>
+              <button type="button" class="seg-option" data-field="Purpose_Of_Use" data-value="Education">Education</button>
+              <button type="button" class="seg-option" data-field="Purpose_Of_Use" data-value="Networking">Networking</button>
+              <button type="button" class="seg-option" data-field="Purpose_Of_Use" data-value="News">News</button>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <div class="field-top">
+                <label for="usageRange">Daily Social Media</label>
+                <div class="num-box">
+                  <input type="number" id="usageNum" min="0" max="24" step="0.1" value="4.5" aria-label="Average daily usage hours" />
+                  <span>hrs</span>
+                </div>
+              </div>
+              <input type="range" id="usageRange" class="range" min="0" max="24" step="0.1" value="4.5" />
+              <div class="range-scale"><span>0h</span><span>6h</span><span>12h</span><span>24h</span></div>
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="unlocksRange">Daily Phone Unlocks</label>
+                <div class="num-box">
+                  <input type="number" id="unlocksNum" min="0" max="1000" step="1" value="140" aria-label="Daily unlocks" />
+                  <span>/day</span>
+                </div>
+              </div>
+              <input type="range" id="unlocksRange" class="range" min="0" max="1000" step="1" value="140" />
+              <div class="range-scale"><span>0</span><span>250</span><span>500</span><span>1000</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Group 3: Daily Routine & Stress -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Daily Routine &amp; Stress</h2>
+            <span id="totalHoursLabel" class="hours-pill">16.5 / 24 hrs logged</span>
+          </div>
+
+          <div class="routine-bar-wrap">
+            <div class="routine-bar" aria-label="24-hour distribution">
+              <div id="barSleep" class="r-seg r-sleep" title="Sleep"></div>
+              <div id="barStudy" class="r-seg r-study" title="Study"></div>
+              <div id="barSocial" class="r-seg r-social" title="Social Media"></div>
+              <div id="barActivity" class="r-seg r-activity" title="Physical Activity"></div>
+            </div>
+            <div class="routine-legend">
+              <span><i class="swatch s-sleep"></i>Sleep</span>
+              <span><i class="swatch s-study"></i>Study</span>
+              <span><i class="swatch s-social"></i>Social</span>
+              <span><i class="swatch s-activity"></i>Activity</span>
+            </div>
+          </div>
+
+          <div class="row-3">
+            <div class="field">
+              <div class="field-top">
+                <label for="studyRange">Study</label>
+                <div class="num-box">
+                  <input type="number" id="studyNum" min="0" max="24" step="0.1" value="3.5" aria-label="Study hours" />
+                  <span>h</span>
+                </div>
+              </div>
+              <input type="range" id="studyRange" class="range" min="0" max="24" step="0.1" value="3.5" />
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="activityRange">Activity</label>
+                <div class="num-box">
+                  <input type="number" id="activityNum" min="0" max="24" step="0.1" value="1.5" aria-label="Physical activity hours" />
+                  <span>h</span>
+                </div>
+              </div>
+              <input type="range" id="activityRange" class="range" min="0" max="24" step="0.1" value="1.5" />
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="sleepRange">Sleep</label>
+                <div class="num-box">
+                  <input type="number" id="sleepNum" min="0" max="24" step="0.1" value="7.0" aria-label="Sleep hours per night" />
+                  <span>h</span>
+                </div>
+              </div>
+              <input type="range" id="sleepRange" class="range" min="0" max="24" step="0.1" value="7.0" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Stress Level</label>
+            <div class="stress-group" role="radiogroup" aria-label="Stress Level">
+              <button type="button" class="stress-option s-low" data-field="Stress_Level" data-value="Low">Low</button>
+              <button type="button" class="stress-option s-medium active" data-field="Stress_Level" data-value="Medium">Medium</button>
+              <button type="button" class="stress-option s-high" data-field="Stress_Level" data-value="High">High</button>
+              <button type="button" class="stress-option s-very-high" data-field="Stress_Level" data-value="Very High">Very High</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Submit Controls -->
+        <div class="action-bar panel">
+          <label class="switch-label" for="autoPredictToggle">
+            <input type="checkbox" id="autoPredictToggle" checked />
+            <span class="switch-track"></span>
+            <span>Auto-update as I adjust sliders</span>
+          </label>
+
+          <button type="submit" id="predictBtn" class="btn-primary">
+            <span class="btn-text">Predict Score</span>
+            <span class="btn-loader" aria-hidden="true"></span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Right: Result Panel -->
+      <aside id="resultSection" class="result-col">
+        <div class="panel result-panel">
+          <div class="result-top">
+            <div>
+              <span class="result-kicker">Predicted Score</span>
+              <h3>Mental Health Index</h3>
+            </div>
+            <span id="scoreBandPill" class="band-tag band-neutral">Ready</span>
+          </div>
+
+          <div class="score-display">
+            <div class="gauge-box">
+              <svg class="gauge-svg" viewBox="0 0 200 120" aria-hidden="true">
+                <path
+                  class="gauge-bg"
+                  d="M 20 100 A 80 80 0 0 1 180 100"
+                />
+                <path
+                  id="gaugeFill"
+                  class="gauge-fill"
+                  d="M 20 100 A 80 80 0 0 1 180 100"
+                />
+              </svg>
+              <div class="gauge-readout">
+                <span id="scoreValue" class="score-val">--</span>
+                <span class="score-max">/ 10</span>
+              </div>
+            </div>
+            <p id="scoreSummary" class="score-desc">
+              Adjust any habit above to calculate your predicted score.
+            </p>
+          </div>
+
+          <div id="errorBanner" class="error-box hidden" role="alert"></div>
+
+          <div class="sub-block">
+            <h4>Key Factors Observed</h4>
+            <ul id="insightsList" class="factors-list"></ul>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-block-head">
+              <h4>Recent Predictions</h4>
+              <button type="button" id="clearHistoryBtn" class="text-btn">Clear</button>
+            </div>
+            <div id="historyList" class="history-stack">
+              <p class="muted-empty">No predictions recorded yet.</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Mobile Sticky Bottom Score Bar -->
+  <div class="mobile-dock" role="region" aria-label="Live score summary">
+    <div class="dock-score">
+      <span class="dock-label">Predicted Score</span>
+      <div class="dock-val-row">
+        <strong id="mobileScoreValue">--</strong>
+        <span class="dock-max">/ 10</span>
+        <span id="mobileBandPill" class="band-tag band-neutral">Ready</span>
+      </div>
+    </div>
+    <a href="#resultSection" class="dock-link">Details</a>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
